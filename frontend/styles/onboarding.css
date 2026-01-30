@@ -1,0 +1,120 @@
+/* Audience AI — driver.js theme */
+
+.audience-theme.driver-popover {
+  background: #001622;
+  color: #f6f5ff;
+  border: 1px solid rgba(246, 245, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  padding: 20px;
+  max-width: 340px;
+}
+
+/* Thin triangle arrow (matches chat tooltip style) */
+.audience-theme .driver-popover-arrow-side-left,
+.audience-theme .driver-popover-arrow-side-right,
+.audience-theme .driver-popover-arrow-side-top,
+.audience-theme .driver-popover-arrow-side-bottom {
+  border: 0;
+  width: 0;
+  height: 0;
+}
+
+.audience-theme .driver-popover-arrow-side-top {
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 7px solid #001622;
+}
+
+.audience-theme .driver-popover-arrow-side-bottom {
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 7px solid #001622;
+}
+
+.audience-theme .driver-popover-arrow-side-left {
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-left: 7px solid #001622;
+}
+
+.audience-theme .driver-popover-arrow-side-right {
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-right: 7px solid #001622;
+}
+
+.audience-theme .driver-popover-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #f6f5ff;
+  margin-bottom: 6px;
+}
+
+.audience-theme .driver-popover-description {
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(246, 245, 255, 0.75);
+}
+
+.audience-theme .driver-popover-footer {
+  margin-top: 16px;
+}
+
+.audience-theme .driver-popover-progress-text {
+  font-size: 11px;
+  color: rgba(246, 245, 255, 0.4);
+}
+
+.audience-theme .driver-popover-footer button {
+  text-shadow: none;
+}
+
+.audience-theme .driver-popover-prev-btn {
+  background: rgba(246, 245, 255, 0.08);
+  border: 1px solid rgba(246, 245, 255, 0.15);
+  color: #f6f5ff;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.audience-theme .driver-popover-prev-btn:hover {
+  background: rgba(246, 245, 255, 0.15);
+}
+
+.audience-theme .driver-popover-next-btn {
+  background: #f6f5ff;
+  border: none;
+  color: #001622;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.audience-theme .driver-popover-next-btn:hover {
+  background: rgba(246, 245, 255, 0.9);
+}
+
+.audience-theme .driver-popover-close-btn {
+  color: rgba(246, 245, 255, 0.5);
+  font-size: 18px;
+  transition: color 0.15s;
+}
+
+.audience-theme .driver-popover-close-btn:hover {
+  color: #f6f5ff;
+}
+
+/* Give sidebar items a visible background when highlighted by driver.js */
+.driver-active-element[data-onboarding="leads-sidebar"],
+.driver-active-element[data-onboarding="ai-chat-sidebar"] {
+  background: rgba(246, 245, 255, 0.15);
+  border-radius: 6px;
+}
