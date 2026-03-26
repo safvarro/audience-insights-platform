@@ -1,0 +1,72 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.cursor/
+
+# Logs
+*.log
+logs/
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.python-version
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Package manager caches
+.npm/
+.pnpm-store/
+.yarn/
+
+# Tooling artifacts
+.eslintcache
+
+# Optional local docs / notebooks / exports
+**/*.ipynb
+**/*Postman*.json
+
+# Stricter privacy: screenshots/media/exports
+**/static/*.png
+**/static/*.jpg
+**/static/*.jpeg
+**/static/*.webp
+**/static/*.gif
+**/screenshots/
+**/exports/
+**/tmp/
+
+# added for clean commits
+.ipynb_checkpoints/
+*.pid
+commit_dates.txt
