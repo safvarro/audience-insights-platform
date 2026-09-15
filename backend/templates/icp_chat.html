@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICP Agent Chat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 900px;
+            height: 90vh;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 24px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .header-left {
+            flex: 1;
+        }
+
+        .chat-header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chat-header p {
+            font-size: 13px;
+            opacity: 0.9;
+            margin-bottom: 6px;
+        }
+
+        .session-info {
+            font-size: 11px;
+            opacity: 0.7;
+            font-family: monospace;
+            background: rgba(255,255,255,0.1);
+            padding: 3px 7px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        /* ── Data source selector ──────────────────────────────────────────── */
+        .data-source-selector {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            padding: 10px 14px;
+            border-radius: 12px;
+            min-width: 190px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            flex-shrink: 0;
+        }
+
+        .data-source-selector label {
+            display: block;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+            opacity: 0.9;
+            font-weight: 600;
+        }
+
+        #dataSourceSelect {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        #dataSourceSelect:hover {
+            background: rgba(255, 255, 255, 0.28);
+            border-color: rgba(255, 255, 255, 0.45);
+        }
+
+        #dataSourceSelect option {
+            background: #764ba2;
+            color: white;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 10px;
+            color: white;
+            text-decoration: none;
+            font-size: 12px;
+            opacity: 0.85;
+            transition: opacity 0.2s;
+        }
+
+        .back-link:hover { opacity: 1; text-decoration: underline; }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user { justify-content: flex-end; }
+
+        .message-content {
+            max-width: 72%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            color: #2d3748;
+            border: 1px solid #e2e8f0;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            overflow-x: auto;
+        }
+
+        /* ── Markdown inside message bubbles ─────────────────────────────── */
+        .message-content > p:first-child { margin-top: 0; }
+        .message-content > p:last-child  { margin-bottom: 0; }
+        .message-content p               { margin-bottom: 8px; }
+        .message-content strong          { font-weight: 700; }
+        .message-content em              { font-style: italic; }
+        .message-content ul,
+        .message-content ol              { padding-left: 20px; margin: 6px 0; }
+        .message-content li              { margin-bottom: 4px; }
+        .message-content code {
+            background: rgba(0,0,0,0.07);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .message.user .message-content code { background: rgba(255,255,255,0.2); }
+        .message-content pre {
+            background: rgba(0,0,0,0.05);
+            padding: 10px 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 8px 0;
+        }
+        .message-content pre code { background: none; padding: 0; }
+        .message-content hr { border: none; border-top: 1px solid rgba(0,0,0,0.1); margin: 10px 0; }
+
+        /* GFM tables (leads previews from get_leads) */
+        .message-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 10px 0;
+            font-size: 13px;
+            min-width: 520px;
+        }
+        .message-content table thead th,
+        .message-content table tbody td {
+            border: 1px solid #e2e8f0;
+            padding: 6px 8px;
+            text-align: left;
+            vertical-align: top;
+            word-break: break-word;
+        }
+        .message-content table thead th {
+            background: #f7fafc;
+            font-weight: 600;
+        }
+        .message-content table tbody tr:nth-child(even) td {
+            background: #fafafa;
+        }
+
+        /* Assistant links */
+        .message.assistant .message-content a {
+            color: #667eea;
+            text-decoration: underline;
+            word-break: break-all;
+        }
+        .message.assistant .message-content a:hover { color: #764ba2; }
+
+        /* User links */
+        .message.user .message-content a {
+            color: rgba(255,255,255,0.9);
+            text-decoration: underline;
+        }
+
+        /* CSV download pill */
+        .message.assistant .message-content a[href*="download-export"] {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white !important;
+            text-decoration: none !important;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 4px;
+            box-shadow: 0 2px 8px rgba(102,126,234,0.35);
+            transition: box-shadow 0.2s, transform 0.2s;
+        }
+        .message.assistant .message-content a[href*="download-export"]:hover {
+            box-shadow: 0 4px 12px rgba(102,126,234,0.5);
+            transform: translateY(-1px);
+        }
+
+        .input-container {
+            padding: 20px 24px;
+            background: white;
+            border-top: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 28px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+
+        #messageInput:focus { border-color: #667eea; }
+
+        #sendButton {
+            padding: 12px 28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 28px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        #sendButton:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        #sendButton:active:not(:disabled) { transform: translateY(0); }
+        #sendButton:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .typing-indicator {
+            display: none;
+            padding: 12px 16px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            border-bottom-left-radius: 4px;
+            width: fit-content;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .typing-indicator.show { display: block; }
+
+        .typing-indicator span {
+            height: 9px;
+            width: 9px;
+            background: #667eea;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 4px;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0);    opacity: 0.7; }
+            30%            { transform: translateY(-10px); opacity: 1;   }
+        }
+
+        .error-message {
+            background: #fff5f5;
+            color: #c53030;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin: 8px 0;
+            border-left: 4px solid #c53030;
+            font-size: 13px;
+        }
+
+        .success-message {
+            background: #f0fdf4;
+            color: #166534;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin: 8px 0;
+            border-left: 4px solid #22c55e;
+            font-size: 13px;
+        }
+
+        /* Scrollbar */
+        .messages-container::-webkit-scrollbar        { width: 8px; }
+        .messages-container::-webkit-scrollbar-track  { background: #f1f1f1; border-radius: 8px; }
+        .messages-container::-webkit-scrollbar-thumb  { background: #667eea; border-radius: 8px; }
+        .messages-container::-webkit-scrollbar-thumb:hover { background: #764ba2; }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .chat-container { border-radius: 0; height: 100vh; }
+            .header-content { flex-direction: column; }
+            .data-source-selector { width: 100%; }
+            .message-content { max-width: 85%; }
+        }
+
+        /* ── Login overlay ──────────────────────────────────────────────────── */
+        .login-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .login-overlay.show { display: flex; }
+
+        .login-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease;
+        }
+        .login-card h2 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+        .login-card .subtitle {
+            font-size: 13px;
+            color: #888;
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .login-field { margin-bottom: 16px; }
+        .login-field label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 6px;
+        }
+        .login-field input {
+            width: 100%;
+            padding: 11px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .login-field input:focus { border-color: #667eea; }
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: opacity 0.2s;
+        }
+        .login-btn:hover    { opacity: 0.9; }
+        .login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .login-error {
+            display: none;
+            background: #fee;
+            color: #c33;
+            font-size: 13px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-top: 12px;
+            border-left: 3px solid #c33;
+        }
+        .login-error.show { display: block; }
+    </style>
+</head>
+<body>
+
+    <!-- ── Login overlay ─────────────────────────────────────────────────── -->
+    <div class="login-overlay show" id="loginOverlay">
+        <div class="login-card">
+            <h2>🔐 Sign In</h2>
+            <p class="subtitle">ICP Analysis Agent · Admin Access</p>
+
+            <div class="login-field">
+                <label for="loginUsername">Username</label>
+                <input type="text" id="loginUsername" placeholder="super_admin" autocomplete="username" />
+            </div>
+            <div class="login-field">
+                <label for="loginPassword">Password</label>
+                <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" />
+            </div>
+
+            <button class="login-btn" id="loginBtn" onclick="doLogin()">Sign In</button>
+            <div class="login-error" id="loginError"></div>
+        </div>
+    </div>
+
+    <!-- ── Main chat UI ──────────────────────────────────────────────────── -->
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1>💬 ICP Analysis Agent</h1>
+                    <p>Ask questions about your ideal customer personas and get insights</p>
+                    <div class="session-info">Session: <span id="sessionId">{{SESSION_ID}}</span></div>
+                    <a href="/dashboard" class="back-link">← Back to Dashboard</a>
+                </div>
+
+                <!-- ── Runtime data source switcher ─────────────────────── -->
+                <div class="data-source-selector">
+                    <label>📊 Data Source</label>
+                    <select id="dataSourceSelect">
+                        <option value="">Loading…</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="messages-container" id="messagesContainer"></div>
+
+        <div class="input-container">
+            <input
+                type="text"
+                id="messageInput"
+                placeholder="Ask me anything… (Enter to send)"
+                autocomplete="off"
+            />
+            <button id="sendButton">Send →</button>
+        </div>
+    </div>
+
+    <!-- marked.js — lightweight markdown → HTML (no build step needed) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+
+    <script>
+        // Configure marked once at startup
+        marked.use({
+            breaks: true,  // single \n → <br> (matches agent output style)
+            gfm:    true,  // GitHub Flavored Markdown
+        });
+
+        // ── SKIP_AUTH flag (injected server-side by main.py) ──────────────
+        // When true, the backend requires no JWT token (local dev mode).
+        // The login overlay is bypassed entirely — no credentials are sent.
+        const SKIP_AUTH = "{{SKIP_AUTH}}" === "true";
+
+        // ── Auth helpers ───────────────────────────────────────────────────
+        const TOKEN_KEY  = 'icp_auth_token';
+        const getToken   = () => localStorage.getItem(TOKEN_KEY);
+        const authHeader = () => {
+            const t = getToken();
+            return t ? { 'Authorization': `Bearer ${t}` } : {};
+        };
+        const clearAuth  = () => localStorage.removeItem(TOKEN_KEY);
+
+        function showLoginOverlay(message) {
+            const overlay = document.getElementById('loginOverlay');
+            const errEl   = document.getElementById('loginError');
+            overlay.classList.add('show');
+            if (message) {
+                errEl.textContent = message;
+                errEl.classList.add('show');
+            } else {
+                errEl.classList.remove('show');
+            }
+            document.getElementById('loginUsername').focus();
+        }
+
+        function hideLoginOverlay() {
+            document.getElementById('loginOverlay').classList.remove('show');
+        }
+
+        async function doLogin() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const btn      = document.getElementById('loginBtn');
+            const errEl    = document.getElementById('loginError');
+
+            if (!username || !password) {
+                errEl.textContent = 'Username and password are required.';
+                errEl.classList.add('show');
+                return;
+            }
+
+            btn.disabled    = true;
+            btn.textContent = 'Signing in…';
+            errEl.classList.remove('show');
+
+            try {
+                const res = await fetch('/api/auth/token', {
+                    method:  'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body:    JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Invalid credentials');
+
+                localStorage.setItem(TOKEN_KEY, data.access_token);
+                hideLoginOverlay();
+                await init();
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.classList.add('show');
+            } finally {
+                btn.disabled    = false;
+                btn.textContent = 'Sign In';
+            }
+        }
+
+        // Allow Enter key on login fields
+        ['loginUsername', 'loginPassword'].forEach(id => {
+            document.getElementById(id).addEventListener('keypress', e => {
+                if (e.key === 'Enter') doLogin();
+            });
+        });
+
+        // ── Chat state ─────────────────────────────────────────────────────
+        const SESSION_ID        = '{{SESSION_ID}}';
+        const messagesContainer = document.getElementById('messagesContainer');
+        const messageInput      = document.getElementById('messageInput');
+        const sendButton        = document.getElementById('sendButton');
+        const dataSourceSelect  = document.getElementById('dataSourceSelect');
+
+        let currentDataSource = '';
+
+        // ── Load available data sources ────────────────────────────────────
+        async function loadDataSources() {
+            try {
+                const res  = await fetch('/api/data-sources', { headers: authHeader() });
+
+                if (res.status === 401) {
+                    clearAuth();
+                    showLoginOverlay('Session expired — please sign in again.');
+                    return false;
+                }
+
+                const data = await res.json();
+                dataSourceSelect.innerHTML = '';
+
+                const names = data.names && data.names.length > 0 ? data.names : ['zoom-info'];
+                names.forEach(name => {
+                    const opt = document.createElement('option');
+                    opt.value       = name;
+                    opt.textContent = name;
+                    dataSourceSelect.appendChild(opt);
+                });
+
+                currentDataSource = names[0];
+                dataSourceSelect.value = currentDataSource;
+                return true;
+
+            } catch (err) {
+                console.error('Error loading data sources:', err);
+                // Graceful fallback — still usable
+                dataSourceSelect.innerHTML = '<option value="zoom-info">zoom-info</option>';
+                currentDataSource = 'test-1';
+                return true;
+            }
+        }
+
+        // Handle runtime data source switch
+        dataSourceSelect.addEventListener('change', e => {
+            const newSource = e.target.value;
+            if (newSource && newSource !== currentDataSource) {
+                currentDataSource = newSource;
+                showNotification(`Switched to data source: ${newSource}`, 'success');
+                // Clear chat and show switch message
+                messagesContainer.innerHTML = '';
+                addMessage(
+                    `🔄 **Data source changed to: ${newSource}**\n\nI'm now querying data from this source. What would you like to know?`,
+                    'assistant'
+                );
+            }
+        });
+
+        // ── Chat history ───────────────────────────────────────────────────
+        async function loadChatHistory() {
+            try {
+                const res = await fetch(`/api/chat/history/${SESSION_ID}`, {
+                    headers: authHeader()
+                });
+
+                if (res.status === 401) {
+                    clearAuth();
+                    showLoginOverlay('Session expired — please sign in again.');
+                    return;
+                }
+
+                const data = await res.json();
+                if (data.messages && data.messages.length > 0) {
+                    messagesContainer.innerHTML = '';
+                    data.messages.forEach(msg => addMessage(msg.content, msg.role));
+                }
+            } catch (err) {
+                console.error('Error loading chat history:', err);
+            }
+        }
+
+        // ── Message helpers ────────────────────────────────────────────────
+        function addMessage(content, role) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+
+            // Render markdown for all messages
+            contentDiv.innerHTML = marked.parse(content);
+
+            // Open all links in new tab safely
+            contentDiv.querySelectorAll('a').forEach(link => {
+                link.setAttribute('target', '_blank');
+                link.setAttribute('rel', 'noopener noreferrer');
+            });
+
+            messageDiv.appendChild(contentDiv);
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTo({ top: messagesContainer.scrollHeight, behavior: 'smooth' });
+        }
+
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className  = 'message assistant';
+            typingDiv.id         = 'typingIndicator';
+            const indicator      = document.createElement('div');
+            indicator.className  = 'typing-indicator show';
+            indicator.innerHTML  = '<span></span><span></span><span></span>';
+            typingDiv.appendChild(indicator);
+            messagesContainer.appendChild(typingDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const el = document.getElementById('typingIndicator');
+            if (el) el.remove();
+        }
+
+        function showNotification(message, type = 'error') {
+            const div = document.createElement('div');
+            div.className   = type === 'error' ? 'error-message' : 'success-message';
+            div.textContent = message;
+            messagesContainer.appendChild(div);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            setTimeout(() => div.remove(), 4000);
+        }
+
+        // ── Send message ───────────────────────────────────────────────────
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            messageInput.disabled  = true;
+            sendButton.disabled    = true;
+            sendButton.textContent = 'Sending…';
+
+            addMessage(message, 'user');
+            messageInput.value = '';
+            showTypingIndicator();
+
+            try {
+                // Lead generation + External enrichment can exceed typical HTTP timeouts — allow long waits.
+                const chatCtrl = new AbortController();
+                const chatTimer = setTimeout(() => chatCtrl.abort(), 900000); // 15 minutes
+                let response;
+                try {
+                    response = await fetch('/api/chat', {
+                        method:  'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Data-Source':  currentDataSource,   // ← always a header, never query param
+                            ...authHeader()
+                        },
+                        body: JSON.stringify({ session_id: SESSION_ID, message }),
+                        signal: chatCtrl.signal,
+                    });
+                } finally {
+                    clearTimeout(chatTimer);
+                }
+
+                if (response.status === 401) {
+                    clearAuth();
+                    removeTypingIndicator();
+                    showLoginOverlay('Session expired — please sign in again.');
+                    return;
+                }
+
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+                const data = await response.json();
+                removeTypingIndicator();
+                const replyText = (data.reply != null && String(data.reply).trim() !== '')
+                    ? data.reply
+                    : 'No reply text returned — try reloading chat history.';
+                addMessage(replyText, 'assistant');
+
+            } catch (err) {
+                removeTypingIndicator();
+                const detail = err.name === 'AbortError'
+                    ? 'Request timed out — generation may still be running; reload history or wait and retry.'
+                    : err.message;
+                showNotification(`Error: ${detail}`, 'error');
+                console.error('Error sending message:', err);
+            } finally {
+                messageInput.disabled  = false;
+                sendButton.disabled    = false;
+                sendButton.textContent = 'Send →';
+                messageInput.focus();
+            }
+        }
+
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', e => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Ctrl/Cmd+K → focus input
+        document.addEventListener('keydown', e => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                messageInput.focus();
+            }
+        });
+
+        // ── Initialise ─────────────────────────────────────────────────────
+        async function init() {
+            await loadDataSources();
+            await loadChatHistory();
+            messageInput.focus();
+        }
+
+        // ── On page load ───────────────────────────────────────────────────
+        // SKIP_AUTH=true  (dev mode)  → bypass login entirely, go straight to chat.
+        // SKIP_AUTH=false (production) → require a valid JWT token.
+        //
+        // Security note: In production (Railway) all traffic runs over HTTPS.
+        // The login request body is encrypted on the wire — this is the same
+        // approach used by GitHub, Stripe, Google, and every major platform.
+        if (SKIP_AUTH || getToken()) {
+            hideLoginOverlay();
+            init();
+        }
+        // else: login overlay stays visible (show class added in HTML)
+    </script>
+</body>
+</html>
